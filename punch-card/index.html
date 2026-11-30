@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible+Next:wght@500&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 0; }
+  @page { size: portrait; margin: 0; }
 
   :root {
     --ink: #2f3445;
@@ -33,11 +33,12 @@
   * { box-sizing: border-box; margin: 0; }
 
   body {
+    margin: 0;
     background: var(--desk);
     color: var(--ink);
     font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    padding: 24px 16px 48px;
+    padding: 24px 16px;
   }
 
   .bar {
@@ -190,9 +191,10 @@
 
 
   @media print {
-    html, body { background: var(--paper); padding: 0; margin: 0; height: 297mm; overflow: hidden; }
+    html, body { background: var(--paper); padding: 0; margin: 0; height: 100vh; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
     .bar { display: none; }
-    .frame { max-width: none; overflow: visible; width: 210mm; height: 297mm !important; display: flex; flex-wrap: wrap; position: relative; }
+    .frame { max-width: none; overflow: visible; width: 210mm !important; height: 297mm !important; flex: none; display: flex; flex-wrap: wrap; position: relative; }
     .frame::before, .frame::after { content: ""; position: absolute; background: #d9d4c8; }
     .frame::before { left: calc(50% - 0.15mm); top: 10%; width: 0.3mm; height: 80%; }
     .frame::after { top: calc(50% - 0.15mm); left: 10%; height: 0.3mm; width: 80%; }
@@ -300,13 +302,24 @@ for (let i = 0; i < 3; i++) {
   frame.append(copy);
 }
 function fit() {
-  const scale = Math.min(1, frame.clientWidth / sheet.offsetWidth);
+  frame.style.width = "";
+  const top = frame.getBoundingClientRect().top + scrollY;
+  const room = innerHeight - top - 24;
+  const scale = Math.min(1, frame.clientWidth / sheet.offsetWidth, room / sheet.offsetHeight);
   sheet.style.transform = `scale(${scale})`;
+  frame.style.width = `${sheet.offsetWidth * scale}px`;
+  document.querySelector(".bar").style.width = frame.style.width;
   frame.style.height = `${sheet.offsetHeight * scale}px`;
 }
 addEventListener("resize", fit);
 document.fonts.ready.then(fit);
 fit();
+
+const printFit = document.createElement("style");
+for (let s = 0.3; s <= 2.001; s += 0.005) {
+  printFit.textContent += `@media print and (min-width: ${(210 * s).toFixed(2)}mm) and (min-height: ${(297 * s).toFixed(2)}mm) { .frame { zoom: ${s.toFixed(3)}; } }\n`;
+}
+document.head.append(printFit);
 </script>
 </body>
 </html>
