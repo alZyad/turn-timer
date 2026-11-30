@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eefb" id="theme">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Turn timer">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Turn timer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Atkinson+Hyperlegible+Next:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #e9eefb;
@@ -15,12 +21,14 @@
   --chip: #d3dbf3;
   --go: #1f5eff;
   --go-ink: #ffffff;
-  --over: #d7193f;
+  --over: oklch(0.553 0.247 27);
   --over-ink: #ffffff;
   color-scheme: light;
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -30,8 +38,6 @@
     --chip: #1d2750;
     --go: #ffc21a;
     --go-ink: #0d1430;
-    --over: #ff2d55;
-    --over-ink: #ffffff;
     color-scheme: dark;
   }
 }
@@ -42,12 +48,10 @@
   --chip: #1d2750;
   --go: #ffc21a;
   --go-ink: #0d1430;
-  --over: #ff2d55;
-  --over-ink: #ffffff;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: inherit; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; height: 100dvh; margin: 0; }
 body {
   background: var(--bg);
   color: var(--ink);
@@ -61,10 +65,18 @@ body {
 body.over { background: var(--over); color: var(--over-ink); }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
-.screen { height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+.screen { height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; padding: calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + var(--safe-b)) calc(24px + var(--safe-l)); }
 .screen.active { display: flex; }
 
-#home { gap: 40px; }
+#home { gap: 40px; position: relative; }
+.mute {
+  position: absolute; top: calc(16px + var(--safe-t)); right: calc(16px + var(--safe-r));
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--chip);
+  display: grid; place-items: center;
+}
+.mute svg { width: 22px; height: 22px; }
+.mute .off, .mute.muted .on { display: none; }
+.mute.muted .off { display: block; }
 .picker { display: flex; align-items: center; gap: 18px; }
 .step {
   width: 64px; height: 64px; border-radius: 50%;
@@ -84,47 +96,61 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 #run { padding: 0; position: relative; }
 .tap {
-  position: absolute; inset: 0; width: 100%; border: none; background: transparent;
+  position: absolute; inset: 0; width: 100%; border: none; background: transparent; z-index: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
 }
-.words { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.word {
-  position: absolute; left: 50%; top: 50%;
-  font-size: clamp(16px, 4.5vw, 26px); font-weight: 800; line-height: 1.15;
-  white-space: nowrap; text-align: center; color: var(--over-ink);
-  opacity: 0; will-change: transform, opacity;
-}
-.word.long { white-space: normal; width: min(80vw, 520px); font-size: clamp(13px, 3.4vw, 18px); font-weight: 500; }
-.tap { z-index: 1; }
-.count { font-size: clamp(130px, 50vw, 340px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.hint { font-size: 14px; font-weight: 500; color: var(--soft); }
-body.over .hint { color: var(--over-ink); }
-body.over .count { animation: shake .25s linear infinite; }
-.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--chip); }
+.count { font-size: clamp(130px, 50vw, 340px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; transition: font-size .35s ease-out; }
+.hint { font-size: 14px; font-weight: 500; color: var(--soft); transition: opacity .4s ease-out; }
+body.over .hint { opacity: 0; }
+body.over .count { animation: shake .25s linear infinite; transition: none; font-size: calc(clamp(90px, 30vw, 200px) * var(--press, 1)); }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(10px + var(--safe-b)); background: var(--chip); }
 .bar i { display: block; height: 100%; background: var(--go); transform-origin: left; }
 body.over .bar { background: transparent; }
 .stop {
-  position: absolute; top: 16px; left: 16px; z-index: 2;
+  position: absolute; top: calc(16px + var(--safe-t)); left: calc(16px + var(--safe-l)); z-index: 2;
   border: none; background: var(--chip); border-radius: 999px;
   padding: 10px 16px; font-size: 13px; font-weight: 500;
 }
 body.over .stop { background: rgba(255,255,255,.22); }
 .flash { animation: pop .25s ease-out; }
 
+.words { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.word {
+  position: absolute; left: 0; top: 0;
+  font-family: "Atkinson Hyperlegible Next", "Unbounded", system-ui, sans-serif;
+  white-space: pre-line;
+  font-size: var(--word-size, 20px); font-weight: 800; line-height: 1.1;
+  text-align: center; text-wrap: balance; min-width: min-content;
+  color: var(--over-ink); opacity: 0; will-change: transform; transform-origin: center;
+}
+.word.long { font-size: calc(var(--word-size, 20px) * 0.6); font-weight: 500; }
+body.jammed .word { animation: jitter .08s linear infinite; }
+body.jammed .count { animation: shake .06s linear infinite; }
+
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px) rotate(-1deg); }
   75% { transform: translateX(6px) rotate(1deg); }
 }
+@keyframes jitter {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -5px 3px; }
+  50% { translate: 4px -4px; }
+  75% { translate: -3px -5px; }
+}
 @keyframes pop { from { transform: scale(.9); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  body.over .count { animation: none; }
+  body.over .count, body.jammed .count, body.jammed .word { animation: none; }
   .flash { animation: none; }
 }
 </style>
 </head>
 <body>
 <section id="home" class="screen active">
+  <button class="mute" id="mute" aria-label="Toggle sound">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg>
+  </button>
   <div class="picker">
     <button class="step" id="minus" aria-label="Remove 5 seconds">−</button>
     <div class="value"><b id="dur">15</b><span>seconds</span></div>
@@ -145,16 +171,18 @@ body.over .stop { background: rgba(255,255,255,.22); }
   <div class="bar"><i id="fill"></i></div>
 </section>
 
+<script src="sfx.js"></script>
 <script>
 const STEP = 5, MIN = 5, MAX = 600;
 const $ = id => document.getElementById(id);
 let duration = 15;
 let deadline = 0;
 let frame = 0;
+let lastFrame = 0;
 let lastBuzz = null;
 let wakeLock = null;
-let nextWord = 0;
-let lastWord = null;
+let wasOver = false;
+let lastTick = null;
 
 const WORDS = [
   "Pang of guilt",
@@ -165,49 +193,53 @@ const WORDS = [
   "Le b de Hanabi c'est pour bref",
   "Hanablitz",
   "Le i de Hanabi c'est pour instant",
-  "Le l de Hanabi c'est pour lent. Oui il n'y a pas de l dans Hanabi",
+  "Le l de Hanabi\nc'est pour lent.\nOui il n'y a pas\nde l dans Hanabi",
   "Je te prête mes lunettes de vitesse ?",
 ];
 const RARE_WORD = "Le n de Hanabi c'est pour non mais en fait là si tu vois la finesse et que t'appliques le rasoir d'Ockam sachant que lui il avait gentleman discard tu vois directement que la seule option pour garder la tempo c'est de Chop move sur un sarcastic discard";
-const RARE_CHANCE = 0.04;
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const HANABI_UNLOCK = 2;
 
-function pickWord() {
-  if (lastWord !== RARE_WORD && Math.random() < RARE_CHANCE) return RARE_WORD;
-  const pool = WORDS.filter(w => w !== lastWord);
-  return pool[Math.floor(Math.random() * pool.length)];
-}
+const GROW_MS = 900;
+const START_SCALE = 0.55;
+const FADE_MS = 2200;
+const FULL_MS = 60000;
+const FIRST_WORD_MS = 5000;
+const SPAWN_JITTER = 0.2;
+const SPAWN_RETRY = 500;
+const LAST_SPAWN_MARGIN = 3000;
+const SPAWN_TRIES = 250;
+const WORD_TRIES = 4;
+const PUSH_SPEED = 26;
+const WANDER = 14;
+const DAMPING = 1.6;
+const GAP = 10;
+const EDGE = 8;
+const BAR = 16;
+const RELAX_PASSES = 6;
+const COUNT_EASE = 2;
+const FILL_RATIO = 0.6;
+const SPAWN_SLACK = 1.8;
+const SPREAD = 40;
+const SPREAD_FORCE = 60;
+const CROWD_WEIGHT = 0.05;
+const COUNT_SHARE = 0.6;
+const REF_SIZE = 20;
+const WORD_SIZE_MIN = 14;
+const WORD_SIZE_MAX = 44;
+const COUNT_BACKOFF = 0.004;
+const COUNT_MAX_HEIGHT = 0.45;
+const DIGIT_ROOM = 0.6;
 
-function spawnWord() {
-  const text = pickWord();
-  lastWord = text;
-  const rare = text === RARE_WORD;
-  const el = document.createElement("span");
-  el.className = rare ? "word long" : "word";
-  el.textContent = text;
-  $("words").appendChild(el);
+const RED = { l: 0.553, c: 0.247, h: 27 };
+const BLACK_L = 0.13;
+const BLACK_C_RATIO = 0.25;
 
-  const angle = Math.random() * Math.PI * 2;
-  const reach = Math.max(innerWidth, innerHeight) * (rare ? 0.35 : 0.55);
-  const dx = Math.cos(angle) * reach;
-  const dy = Math.sin(angle) * reach;
-  const tilt = (Math.random() - 0.5) * 24;
-  const center = "translate(-50%, -50%)";
-  const frames = calm.matches
-    ? [{ opacity: 0, transform: center }, { opacity: 1, offset: 0.3 }, { opacity: 0, transform: center }]
-    : [
-        { opacity: 0, transform: `${center} translate(0, 0) scale(.2) rotate(0deg)` },
-        { opacity: 1, offset: 0.2 },
-        { opacity: 0, transform: `${center} translate(${dx}px, ${dy}px) scale(${rare ? 1.3 : 2.2}) rotate(${tilt}deg)` },
-      ];
-  el.animate(frames, { duration: rare ? 9000 : 3800 + Math.random() * 1600, easing: "cubic-bezier(.2,.6,.4,1)", fill: "forwards" })
-    .finished.then(() => el.remove(), () => el.remove());
-}
-
-function clearWords() {
-  $("words").replaceChildren();
-  nextWord = 0;
-}
+let words = [];
+let deck = [];
+let dealt = false;
+let nextWord = 0;
+let jammed = false;
+let press = 1;
 
 try {
   const saved = parseInt(localStorage.getItem("duration"), 10);
@@ -230,30 +262,366 @@ function buzz(pattern) {
   if (navigator.vibrate) navigator.vibrate(pattern);
 }
 
-function tick() {
-  const left = deadline - performance.now();
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+function isLocked(text) {
+  return text === RARE_WORD || text.startsWith("Le l de Hanabi");
+}
+
+function isHanabiLetter(text) {
+  return /^Le \S+ de Hanabi/.test(text) && !isLocked(text);
+}
+
+function unlocked() {
+  return words.filter(w => isHanabiLetter(w.el.textContent)).length >= HANABI_UNLOCK;
+}
+
+function refillDeck() {
+  const all = shuffle([...WORDS, RARE_WORD]);
+  const free = all.filter(t => !isLocked(t));
+  const locked = all.filter(isLocked);
+  let seen = 0;
+  const unlockAt = free.findIndex(t => isHanabiLetter(t) && ++seen === HANABI_UNLOCK) + 1;
+  for (const text of locked) {
+    const at = unlockAt + Math.floor(Math.random() * (free.length - unlockAt + 1));
+    free.splice(at, 0, text);
+  }
+  deck.push(...free);
+}
+
+function safeArea() {
+  const css = getComputedStyle(document.documentElement);
+  const px = name => parseFloat(css.getPropertyValue(name)) || 0;
+  return { t: px("--safe-t"), r: px("--safe-r"), b: px("--safe-b"), l: px("--safe-l") };
+}
+
+function bounds() {
+  const safe = safeArea();
+  return { l: EDGE + safe.l, r: innerWidth - EDGE - safe.r, t: EDGE + safe.t, b: innerHeight - BAR - safe.b };
+}
+
+function rectOf(el) {
+  const r = el.getBoundingClientRect();
+  return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+}
+
+function obstacles() {
+  return [rectOf($("count")), rectOf($("stop"))];
+}
+
+function box(word, s = word.s) {
+  const hw = word.w * s / 2, hh = word.h * s / 2;
+  return { l: word.x - hw, r: word.x + hw, t: word.y - hh, b: word.y + hh };
+}
+
+function overlap(a, b) {
+  const dx = Math.min(a.r, b.r) - Math.max(a.l, b.l) + GAP;
+  const dy = Math.min(a.b, b.b) - Math.max(a.t, b.t) + GAP;
+  return dx > 0 && dy > 0 ? { dx, dy } : null;
+}
+
+function measure(text) {
+  const el = document.createElement("span");
+  el.className = text === RARE_WORD ? "word long" : "word";
+  el.textContent = text;
+  el.style.width = text.includes("\n") ? "max-content" : `${Math.sqrt(text.length * 1.5).toFixed(2)}em`;
+  el.style.animationDelay = `${(-Math.random() * 0.14).toFixed(3)}s`;
+  $("words").appendChild(el);
+  return { el, w: el.offsetWidth, h: el.offsetHeight };
+}
+
+function overlapArea(a, b) {
+  const dx = Math.min(a.r, b.r) - Math.max(a.l, b.l) + GAP;
+  const dy = Math.min(a.b, b.b) - Math.max(a.t, b.t) + GAP;
+  return dx > 0 && dy > 0 ? dx * dy : 0;
+}
+
+function paddedArea(r) {
+  return (r.r - r.l + GAP) * (r.b - r.t + GAP);
+}
+
+function roomiestRegion(obs) {
+  const area = bounds();
+  const [count] = obs;
+  const regions = [{ ...area, b: count.t }, { ...area, t: count.b }];
+  for (const region of regions) {
+    const inside = r => (r.t + r.b) / 2 >= region.t && (r.t + r.b) / 2 <= region.b;
+    const used = [...obs.slice(1), ...words.map(o => box(o, 1))].filter(inside).reduce((sum, r) => sum + paddedArea(r), 0);
+    region.free = (region.r - region.l) * (region.b - region.t) - used;
+  }
+  return regions.reduce((a, b) => (b.free > a.free ? b : a));
+}
+
+function findSpot(w, h, center, blockers, others, area) {
+  let best = null, bestScore = Infinity;
+  const minX = area.l + w / 2, maxX = area.r - w / 2;
+  const minY = area.t + h / 2, maxY = area.b - h / 2;
+  if (maxX < minX || maxY < minY) return null;
+  for (let i = 0; i < SPAWN_TRIES; i++) {
+    const x = minX + Math.random() * (maxX - minX);
+    const y = minY + Math.random() * (maxY - minY);
+    const b = { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+    if (blockers.some(o => overlap(b, o))) continue;
+    const crowd = others.reduce((sum, o) => sum + overlapArea(b, o), 0);
+    const score = crowd * CROWD_WEIGHT + Math.hypot(x - center.x, y - center.y);
+    if (score < bestScore) { best = { x, y }; bestScore = score; }
+  }
+  return best;
+}
+
+function trySpawn(now, text) {
+  const { el, w, h } = measure(text);
+  const obs = obstacles();
+  const region = roomiestRegion(obs);
+  if (region.free < (w + GAP) * (h + GAP) * SPAWN_SLACK) { el.remove(); return false; }
+  const count = obs[0];
+  const room = (count.b - count.t) * DIGIT_ROOM;
+  obs[0] = { ...count, l: count.l - room, r: count.r + room };
+  const center = { x: (count.l + count.r) / 2, y: (count.t + count.b) / 2 };
+  const spot = findSpot(w, h, center, obs, words.map(o => box(o, 1)), region);
+  if (!spot) { el.remove(); return false; }
+  const away = Math.atan2(spot.y - center.y, spot.x - center.x);
+  words.push({
+    el, w, h, x: spot.x, y: spot.y, s: START_SCALE, born: now,
+    vx: Math.cos(away) * PUSH_SPEED, vy: Math.sin(away) * PUSH_SPEED,
+    phase: Math.random() * Math.PI * 2, freq: 0.25 + Math.random() * 0.25,
+  });
+  return true;
+}
+
+function fitWordSize(texts) {
+  const layer = $("words");
+  layer.style.setProperty("--word-size", `${REF_SIZE}px`);
+  const total = texts.reduce((sum, text) => {
+    const { el, w, h } = measure(text);
+    el.remove();
+    return sum + (w + GAP) * (h + GAP);
+  }, 0);
+  const area = bounds();
+  const width = area.r - area.l, height = area.b - area.t;
+  const free = width * height - width * width * COUNT_SHARE;
+  const size = REF_SIZE * Math.sqrt(FILL_RATIO * Math.max(0, free) / total);
+  layer.style.setProperty("--word-size", `${Math.min(WORD_SIZE_MAX, Math.max(WORD_SIZE_MIN, size)).toFixed(1)}px`);
+}
+
+function nextGap(now) {
+  if (!deck.length) return Infinity;
+  const end = deadline + FULL_MS - LAST_SPAWN_MARGIN;
+  return Math.max(0, (end - now) / deck.length) * (1 + (Math.random() - 0.5) * SPAWN_JITTER);
+}
+
+function spawn(now) {
+  if (!dealt) {
+    dealt = true;
+    refillDeck();
+    fitWordSize(deck);
+  }
+  for (let i = 0; i < Math.min(WORD_TRIES, deck.length); i++) {
+    if (isLocked(deck[i]) && !unlocked()) continue;
+    if (trySpawn(now, deck[i])) {
+      sfx.pop(deck[i] === RARE_WORD, Math.min(1, (now - deadline) / FULL_MS));
+      deck.splice(i, 1);
+      return true;
+    }
+  }
+  return false;
+}
+
+function growCount(dt, blocked, progress) {
+  const count = rectOf($("count"));
+  const area = bounds();
+  const fitWidth = (area.r - area.l - 2 * GAP) / (count.r - count.l);
+  const fitHeight = (area.b - area.t) * COUNT_MAX_HEIGHT / (count.b - count.t);
+  const cap = press * Math.min(fitWidth, fitHeight);
+  const target = 1 + (cap - 1) * easeOutCubic(progress);
+  const next = blocked ? press - COUNT_BACKOFF : press + (target - press) * Math.min(1, dt * COUNT_EASE);
+  press = Math.max(1, Math.min(cap, next));
+  document.body.style.setProperty("--press", press.toFixed(4));
+}
+
+function jam() {
+  jammed = true;
+  document.body.classList.add("jammed");
+  sfx.rattleOn();
+}
+
+function easeOutCubic(t) {
+  return 1 - (1 - t) ** 3;
+}
+
+function easeOutBack(t) {
+  const k = 1.6;
+  return 1 + (k + 1) * (t - 1) ** 3 + k * (t - 1) ** 2;
+}
+
+function moveWords(now, dt, progress) {
+  const t = now / 1000;
+  for (const word of words) {
+    const age = now - word.born;
+    word.s = START_SCALE + (1 - START_SCALE) * easeOutBack(Math.min(1, age / GROW_MS));
+    if (!jammed) {
+      word.vx += Math.cos(t * word.freq + word.phase) * WANDER * dt;
+      word.vy += Math.sin(t * word.freq * 1.3 + word.phase) * WANDER * dt;
+    }
+    for (const other of words) {
+      if (other === word) continue;
+      const a = box(word), b = box(other);
+      const gapX = Math.max(a.l - b.r, b.l - a.r);
+      const gapY = Math.max(a.t - b.b, b.t - a.b);
+      const gap = Math.max(gapX, gapY);
+      if (gap >= SPREAD) continue;
+      const dx = word.x - other.x, dy = word.y - other.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const strength = SPREAD_FORCE * (1 - Math.max(0, gap) / SPREAD) * dt;
+      word.vx += dx / len * strength;
+      word.vy += dy / len * strength;
+    }
+    const drag = Math.exp(-DAMPING * dt);
+    word.vx *= drag;
+    word.vy *= drag;
+    word.x += word.vx * dt;
+    word.y += word.vy * dt;
+  }
+  relax();
+  const count = rectOf($("count"));
+  const crowded = words.some((a, i) => words.some((b, j) => j > i && overlapArea(box(a), box(b)) > GAP * GAP));
+  const blocked = words.some(w => { const b = box(w); return b.l < count.r && b.r > count.l && b.t < count.b && b.b > count.t; });
+  if (!jammed && !(crowded && !blocked)) growCount(dt, blocked, progress);
+  for (const word of words) {
+    word.el.style.transform = `translate(${word.x}px, ${word.y}px) translate(-50%, -50%) scale(${word.s})`;
+    word.el.style.opacity = easeOutCubic(Math.min(1, (now - word.born) / FADE_MS));
+  }
+}
+
+function shove(word, dx, dy) {
+  word.x += dx;
+  word.y += dy;
+  if (dx && Math.sign(word.vx) !== Math.sign(dx)) word.vx *= -0.3;
+  if (dy && Math.sign(word.vy) !== Math.sign(dy)) word.vy *= -0.3;
+}
+
+function pushOut(word, b, o, share) {
+  const hit = overlap(b, o);
+  if (!hit) return;
+  const cx = (b.l + b.r) / 2 - (o.l + o.r) / 2;
+  const cy = (b.t + b.b) / 2 - (o.t + o.b) / 2;
+  if (hit.dx < hit.dy) shove(word, (cx < 0 ? -1 : 1) * hit.dx * share, 0);
+  else shove(word, 0, (cy < 0 ? -1 : 1) * hit.dy * share);
+}
+
+function keepInside(word, area) {
+  const b = box(word);
+  const hw = (b.r - b.l) / 2, hh = (b.b - b.t) / 2;
+  const x = Math.min(area.r - hw, Math.max(area.l + hw, word.x));
+  const y = Math.min(area.b - hh, Math.max(area.t + hh, word.y));
+  if (x !== word.x) { word.x = x; word.vx = 0; }
+  if (y !== word.y) { word.y = y; word.vy = 0; }
+}
+
+function relax() {
+  const obs = obstacles();
+  const area = bounds();
+  for (let pass = 0; pass < RELAX_PASSES; pass++) {
+    for (let i = 0; i < words.length; i++) {
+      for (let j = i + 1; j < words.length; j++) {
+        const a = words[i], b = words[j];
+        const ba = box(a), bb = box(b);
+        const hit = overlap(ba, bb);
+        if (!hit) continue;
+        if (hit.dx < hit.dy) {
+          const dir = a.x < b.x ? -1 : 1;
+          shove(a, dir * hit.dx / 2, 0);
+          shove(b, -dir * hit.dx / 2, 0);
+        } else {
+          const dir = a.y < b.y ? -1 : 1;
+          shove(a, 0, dir * hit.dy / 2);
+          shove(b, 0, -dir * hit.dy / 2);
+        }
+      }
+    }
+    for (const word of words) {
+      for (const o of obs) pushOut(word, box(word), o, 1);
+      keepInside(word, area);
+    }
+  }
+}
+
+function darken(overMs) {
+  const d = Math.min(1, overMs / FULL_MS);
+  const l = RED.l + (BLACK_L - RED.l) * d;
+  const c = RED.c * (1 - (1 - BLACK_C_RATIO) * d);
+  const color = `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${RED.h})`;
+  document.body.style.backgroundColor = color;
+  $("theme").content = color;
+}
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const left = deadline - now;
   const over = left <= 0;
   const shown = over ? -Math.floor(-left / 1000) : Math.ceil(left / 1000);
   $("count").textContent = shown === 0 ? "0" : shown;
   $("fill").style.transform = `scaleX(${Math.max(0, left / (duration * 1000))})`;
   document.body.classList.toggle("over", over);
-  if (over && lastBuzz !== shown) {
-    lastBuzz = shown;
-    buzz(400);
+  if (over && !wasOver) {
+    sfx.impact();
+    sfx.droneOn();
   }
-  const now = performance.now();
-  if (over && now >= nextWord) {
-    spawnWord();
-    nextWord = now + 650 + Math.random() * 500;
+  if (!over && shown > 0 && shown !== lastTick) {
+    lastTick = shown;
+    sfx.tick(shown);
+  }
+  wasOver = over;
+  if (over) {
+    const progress = Math.min(1, -left / FULL_MS);
+    sfx.drone(progress);
+    darken(-left);
+    if (lastBuzz !== shown) {
+      lastBuzz = shown;
+      buzz(400);
+      if (shown !== 0) sfx.heartbeat(progress);
+    }
+    if (!nextWord) nextWord = deadline + FIRST_WORD_MS;
+    if (!jammed && now >= nextWord && (!dealt || deck.length)) {
+      nextWord = spawn(now) ? now + nextGap(now) : now + SPAWN_RETRY;
+    }
+    if (!jammed && -left >= FULL_MS) jam();
+    moveWords(now, dt, progress);
   }
   frame = requestAnimationFrame(tick);
 }
 
-function reset() {
+function clearOverflow() {
+  $("words").replaceChildren();
+  words = [];
+  deck = [];
+  dealt = false;
+  nextWord = 0;
+  jammed = false;
+  press = 1;
+  document.body.classList.remove("jammed");
+  document.body.style.backgroundColor = "";
+  document.body.style.removeProperty("--press");
+  $("theme").content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+}
+
+function reset(byTap) {
+  if (byTap && wasOver) sfx.whoosh();
+  else if (byTap) sfx.click();
+  sfx.silence();
+  wasOver = false;
+  lastTick = null;
   deadline = performance.now() + duration * 1000;
   lastBuzz = null;
   buzz(0);
-  clearWords();
+  clearOverflow();
   const c = $("count");
   c.classList.remove("flash");
   void c.offsetWidth;
@@ -265,35 +633,46 @@ async function keepAwake() {
 }
 
 function start() {
+  sfx.wake();
+  sfx.start();
   $("home").classList.remove("active");
   $("run").classList.add("active");
   reset();
   cancelAnimationFrame(frame);
-  tick();
+  lastFrame = performance.now();
+  frame = requestAnimationFrame(tick);
   keepAwake();
 }
 
 function stop() {
   cancelAnimationFrame(frame);
+  sfx.silence();
+  sfx.click();
+  wasOver = false;
   buzz(0);
-  clearWords();
+  clearOverflow();
   document.body.classList.remove("over");
   $("run").classList.remove("active");
   $("home").classList.add("active");
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 
-$("minus").addEventListener("click", () => changeDuration(-STEP));
-$("plus").addEventListener("click", () => changeDuration(STEP));
+$("minus").addEventListener("click", () => { sfx.click(); changeDuration(-STEP); });
+$("mute").addEventListener("click", () => { $("mute").classList.toggle("muted", sfx.toggleMute()); sfx.click(); });
+$("mute").classList.toggle("muted", sfx.muted);
+$("plus").addEventListener("click", () => { sfx.click(); changeDuration(STEP); });
 $("play").addEventListener("click", start);
-$("tap").addEventListener("pointerdown", e => { e.preventDefault(); reset(); });
-$("tap").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); reset(); } });
+$("tap").addEventListener("pointerdown", e => { e.preventDefault(); reset(true); });
+$("tap").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); reset(true); } });
 $("stop").addEventListener("click", stop);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && $("run").classList.contains("active")) keepAwake();
 });
 
 renderDuration();
+clearOverflow();
+document.fonts?.load('800 20px "Atkinson Hyperlegible Next"');
+document.fonts?.load('500 20px "Atkinson Hyperlegible Next"');
 </script>
 </body>
 </html>

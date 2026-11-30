@@ -1,0 +1,9 @@
+{
+  "name": "Turn timer",
+  "short_name": "Turn timer",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9eefb",
+  "theme_color": "#e9eefb"
+}
