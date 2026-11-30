@@ -80,10 +80,11 @@
 
   header {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    justify-content: center;
     margin-bottom: 4mm;
   }
+
+  .start-row { display: flex; align-items: center; gap: 9mm; }
 
   .title { display: flex; align-items: center; gap: 5mm; }
 
@@ -92,8 +93,8 @@
   h1 { font: 600 51.4pt/1 Fredoka, sans-serif; }
   .tagline { font: 500 13pt Fredoka, sans-serif; color: var(--muted); margin-top: 1mm; }
 
-  .player { display: flex; align-items: flex-end; gap: 3mm; font: 500 13pt Fredoka, sans-serif; color: var(--muted); }
-  .player span { width: 70mm; border-bottom: 0.4mm solid #d6d1c4; height: 7mm; }
+  .player { flex: 1; padding: 0 16mm 0 5mm; display: flex; align-items: flex-end; gap: 3mm; font: 500 13pt Fredoka, sans-serif; color: var(--muted); }
+  .player span { flex: 1; border-bottom: 0.4mm solid #d6d1c4; height: 7mm; }
 
   .group {
     --c: var(--start);
@@ -140,7 +141,7 @@
     text-transform: uppercase;
   }
 
-  .group.start { --c: var(--l1); --wash: var(--l1-wash); --text: var(--l1-text); width: 56%; align-self: center; }
+  .group.start { --c: var(--l1); --wash: var(--l1-wash); --text: var(--l1-text); width: calc(50% + 4.5mm); flex: none; }
   .group.l1 { --c: var(--start); --wash: var(--start-wash); --text: var(--start-text); grid-template-columns: repeat(2, 1fr); }
   .group.l2 { --c: var(--l2); --wash: var(--l2-wash); --text: var(--l2-text); grid-template-columns: repeat(2, 1fr); }
   .group.l3 { --c: var(--l3); --wash: var(--l3-wash); --text: var(--l3-text); grid-template-columns: repeat(2, 1fr); }
@@ -219,13 +220,15 @@
         <div class="tagline">Punch card</div>
       </div>
     </div>
-    <div class="player">Player<span></span></div>
   </header>
 
+  <div class="start-row">
   <section class="group start" data-mark="B">
     <h3><span class="mini">0</span>Start</h3>
     <article class="item"><div class="punch"></div><h2>Play Left, Discard Right</h2><p>Hand basics</p></article>
   </section>
+  <div class="player">Player<span></span></div>
+  </div>
 
   <section class="group l1" data-mark="A">
     <h3><span class="mini">1</span>Level 1</h3>
