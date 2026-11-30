@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turn timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e9eefb;
+  --ink: #101a3a;
+  --soft: #5a6690;
+  --chip: #d3dbf3;
+  --go: #1f5eff;
+  --go-ink: #ffffff;
+  --over: #d7193f;
+  --over-ink: #ffffff;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1430;
+    --ink: #eef2ff;
+    --soft: #8e9bc8;
+    --chip: #1d2750;
+    --go: #ffc21a;
+    --go-ink: #0d1430;
+    --over: #ff2d55;
+    --over-ink: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1430;
+  --ink: #eef2ff;
+  --soft: #8e9bc8;
+  --chip: #1d2750;
+  --go: #ffc21a;
+  --go-ink: #0d1430;
+  --over: #ff2d55;
+  --over-ink: #ffffff;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Unbounded", "Arial Black", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  transition: background-color .2s;
+}
+body.over { background: var(--over); color: var(--over-ink); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.screen { height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+.screen.active { display: flex; }
+
+#home { gap: 40px; }
+.picker { display: flex; align-items: center; gap: 18px; }
+.step {
+  width: 64px; height: 64px; border-radius: 50%;
+  border: none; background: var(--chip);
+  font-size: 30px; font-weight: 500; line-height: 1;
+}
+.step:disabled { opacity: .35; cursor: default; }
+.value { text-align: center; min-width: 4.2ch; }
+.value b { display: block; font-size: clamp(72px, 24vw, 140px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.value span { font-size: 14px; color: var(--soft); font-weight: 500; }
+.play {
+  width: 112px; height: 112px; border-radius: 50%; border: none;
+  background: var(--go); color: var(--go-ink);
+  display: grid; place-items: center;
+}
+.play svg { width: 44px; height: 44px; margin-left: 6px; }
+
+#run { padding: 0; position: relative; }
+.tap {
+  position: absolute; inset: 0; width: 100%; border: none; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.count { font-size: clamp(130px, 50vw, 340px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.hint { font-size: 14px; font-weight: 500; color: var(--soft); }
+body.over .hint { color: var(--over-ink); }
+body.over .count { animation: shake .25s linear infinite; }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--chip); }
+.bar i { display: block; height: 100%; background: var(--go); transform-origin: left; }
+body.over .bar { background: transparent; }
+.stop {
+  position: absolute; top: 16px; left: 16px; z-index: 2;
+  border: none; background: var(--chip); border-radius: 999px;
+  padding: 10px 16px; font-size: 13px; font-weight: 500;
+}
+body.over .stop { background: rgba(255,255,255,.22); }
+.flash { animation: pop .25s ease-out; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-1deg); }
+  75% { transform: translateX(6px) rotate(1deg); }
+}
+@keyframes pop { from { transform: scale(.9); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  body.over .count { animation: none; }
+  .flash { animation: none; }
+}
+</style>
+</head>
+<body>
+<section id="home" class="screen active">
+  <div class="picker">
+    <button class="step" id="minus" aria-label="Remove 5 seconds">−</button>
+    <div class="value"><b id="dur">15</b><span>seconds</span></div>
+    <button class="step" id="plus" aria-label="Add 5 seconds">+</button>
+  </div>
+  <button class="play" id="play" aria-label="Start timer">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 6 3.5z"/></svg>
+  </button>
+</section>
+
+<section id="run" class="screen">
+  <button class="stop" id="stop">Stop</button>
+  <button class="tap" id="tap" aria-label="Reset timer">
+    <span class="count" id="count">15</span>
+    <span class="hint" id="hint">Tap to reset</span>
+  </button>
+  <div class="bar"><i id="fill"></i></div>
+</section>
+
+<script>
+const STEP = 5, MIN = 5, MAX = 600;
+const $ = id => document.getElementById(id);
+let duration = 15;
+let deadline = 0;
+let frame = 0;
+let lastBuzz = null;
+let wakeLock = null;
+
+try {
+  const saved = parseInt(localStorage.getItem("duration"), 10);
+  if (saved >= MIN && saved <= MAX) duration = saved;
+} catch (e) {}
+
+function renderDuration() {
+  $("dur").textContent = duration;
+  $("minus").disabled = duration <= MIN;
+  $("plus").disabled = duration >= MAX;
+}
+
+function changeDuration(delta) {
+  duration = Math.min(MAX, Math.max(MIN, duration + delta));
+  try { localStorage.setItem("duration", duration); } catch (e) {}
+  renderDuration();
+}
+
+function buzz(pattern) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+function tick() {
+  const left = deadline - performance.now();
+  const over = left <= 0;
+  const shown = over ? -Math.floor(-left / 1000) : Math.ceil(left / 1000);
+  $("count").textContent = shown === 0 ? "0" : shown;
+  $("fill").style.transform = `scaleX(${Math.max(0, left / (duration * 1000))})`;
+  document.body.classList.toggle("over", over);
+  if (over && lastBuzz !== shown) {
+    lastBuzz = shown;
+    buzz(400);
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+function reset() {
+  deadline = performance.now() + duration * 1000;
+  lastBuzz = null;
+  buzz(0);
+  const c = $("count");
+  c.classList.remove("flash");
+  void c.offsetWidth;
+  c.classList.add("flash");
+}
+
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+
+function start() {
+  $("home").classList.remove("active");
+  $("run").classList.add("active");
+  reset();
+  cancelAnimationFrame(frame);
+  tick();
+  keepAwake();
+}
+
+function stop() {
+  cancelAnimationFrame(frame);
+  buzz(0);
+  document.body.classList.remove("over");
+  $("run").classList.remove("active");
+  $("home").classList.add("active");
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+$("minus").addEventListener("click", () => changeDuration(-STEP));
+$("plus").addEventListener("click", () => changeDuration(STEP));
+$("play").addEventListener("click", start);
+$("tap").addEventListener("pointerdown", e => { e.preventDefault(); reset(); });
+$("tap").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); reset(); } });
+$("stop").addEventListener("click", stop);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && $("run").classList.contains("active")) keepAwake();
+});
+
+renderDuration();
+</script>
+</body>
+</html>
