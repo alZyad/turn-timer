@@ -125,14 +125,14 @@ const sfx = (() => {
       const shift = -7 * progress;
       if (rare) {
         [0, 4, 7, 11, 14, 19, 23].forEach((step, i) =>
-          tone({ freq: semitone(POP_ROOT, step + shift), type: "triangle", peak: 0.13, release: 0.5, delay: i * 0.07 }));
-        hiss({ filter: "highpass", from: 6000, to: 9000, peak: 0.05, attack: 0.2, release: 0.8 });
+          tone({ freq: semitone(POP_ROOT, step + shift), type: "triangle", peak: 0.02, release: 0.5, delay: i * 0.07 }));
+        hiss({ filter: "highpass", from: 6000, to: 9000, peak: 0.008, attack: 0.2, release: 0.8 });
         return;
       }
       const step = PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)] + shift;
       const freq = semitone(POP_ROOT, step);
-      tone({ freq: freq * 0.6, to: freq, type: "sine", peak: 0.22, attack: 0.01, release: 0.16 });
-      tone({ freq: freq * 1.5, type: "triangle", peak: 0.05, attack: 0.02, release: 0.3, delay: 0.03 });
+      tone({ freq: freq * 0.6, to: freq, type: "sine", peak: 0.03, attack: 0.01, release: 0.16 });
+      tone({ freq: freq * 1.5, type: "triangle", peak: 0.007, attack: 0.02, release: 0.3, delay: 0.03 });
     },
 
     whoosh() {
