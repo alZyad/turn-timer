@@ -193,7 +193,7 @@ const WORDS = [
   "Le b de Hanabi c'est pour bref",
   "Hanablitz",
   "Le i de Hanabi c'est pour instant",
-  "Le l de Hanabi\nc'est pour lent.\nOui il n'y a pas\nde l dans Hanabi",
+  "Le l de Hanabi c'est pour lent.\n\n\n\nOui il n'y a pas de l dans Hanabi",
   "Je te prête mes lunettes de vitesse ?",
 ];
 const RARE_WORD = "Le n de Hanabi c'est pour non mais en fait là si tu vois la finesse et que t'appliques le rasoir d'Ockam sachant que lui il avait gentleman discard tu vois directement que la seule option pour garder la tempo c'est de Chop move sur un sarcastic discard";
@@ -330,7 +330,8 @@ function measure(text) {
   const el = document.createElement("span");
   el.className = text === RARE_WORD ? "word long" : "word";
   el.textContent = text;
-  el.style.width = text.includes("\n") ? "max-content" : `${Math.sqrt(text.length * 1.5).toFixed(2)}em`;
+  const longest = Math.max(...text.split("\n").map(line => line.length));
+  el.style.width = `${Math.sqrt(longest * 1.5).toFixed(2)}em`;
   el.style.animationDelay = `${(-Math.random() * 0.14).toFixed(3)}s`;
   $("words").appendChild(el);
   return { el, w: el.offsetWidth, h: el.offsetHeight };
